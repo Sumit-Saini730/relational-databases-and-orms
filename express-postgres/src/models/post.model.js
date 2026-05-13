@@ -24,6 +24,39 @@ export async function getAllPosts() {
     return result.rows;
 }
 
+export async function getPostsWithOffsetPagination(limit, offset) {
+    const query = `
+        SELECT id, user_id, title, content, created_at FROM posts ORDER BY created_at DESC LIMIT $1 OFFSET $2;
+    `
+
+    const values = [limit, offset]
+
+    const result = await pool.query(query, values);
+
+    return result.rows;
+}
+
+export async function getPostsWithCursorPagination(cursor, limit) {
+
+    let query;
+    let values;
+    if (cursor) {
+        query = `
+            SELECT id, user_id, title, content, created_at FROM posts WHERE id < $1 ORDER BY id DESC LIMIT $2;
+        `
+        values = [cursor, limit]
+    } else {
+        query = `
+            SELECT id, user_id, title, content, created_at FROM posts ORDER BY id DESC LIMIT $1;
+        `
+        values = [limit]
+    }
+
+    const result = await pool.query(query, values);
+
+    return result.rows;
+}
+
 export async function getPostById(id) {
     const query = `
         SELECT id, user_id, title, content, created_at FROM posts WHERE id = $1;

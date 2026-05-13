@@ -5,7 +5,9 @@ import {
     getPostById,
     getPostWithUser,
     getPostsWithAuthors,
-    updatePost
+    updatePost,
+    getPostsWithOffsetPagination,
+    getPostsWithCursorPagination
 } from "../models/post.model.js";
 
 export async function createPostController(req, res) {
@@ -27,6 +29,7 @@ export async function createPostController(req, res) {
             data: post
         });
     } catch (error) {
+        console.log(error);
         return res.status(500).json({
             success: false,
             message: error.message
@@ -192,5 +195,70 @@ export async function deletePostController(req, res) {
             success: false,
             message: error.message
         });
+    }
+}
+
+export async function getPostsWithOffsetPaginationController(req, res) {
+    try {
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+
+        const offset = (page - 1) * limit;
+
+        const posts = await getPostsWithOffsetPagination(limit, offset);
+
+        if (posts.length === 0) {
+            return res.status(200).json({
+                success: true,
+                message: "No post found",
+                data: []
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Posts fetched successfully",
+            data: posts
+        })
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
+    }
+}
+
+export async function getPostsWithCursorPaginationController(req, res) {
+    try {
+        const limit = Number(req.query.limit) || 10;
+
+        const cursor = req.query.cursor;
+
+        const posts = await getPostsWithCursorPagination(cursor, limit);
+
+        const nextCursor = posts.length > 0 ? posts[posts.length - 1].id : null;
+
+        if (posts.length === 0) {
+            return res.status(200).json({
+                success: true,
+                message: "No post found",
+                data: []
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Posts fetched successfully",
+            data: {
+                posts: posts,
+                cursor: nextCursor
+            }
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        })
     }
 }
